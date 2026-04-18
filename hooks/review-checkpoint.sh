@@ -15,7 +15,13 @@ if [ "$TOOL_NAME" = "Edit" ]; then
     NEW=$(echo "$INPUT" | jq -r '.tool_input.new_string // ""' | wc -l)
     if [ "$NEW" -gt "$OLD" ]; then LINES=$NEW; else LINES=$OLD; fi
 elif [ "$TOOL_NAME" = "Write" ]; then
-    LINES=$(echo "$INPUT" | jq -r '.tool_input.content // ""' | wc -l)
+    ABS_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
+    NEW_CONTENT=$(echo "$INPUT" | jq -r '.tool_input.content // ""')
+    if [ -f "$ABS_PATH" ]; then
+        LINES=$(diff <(cat "$ABS_PATH") <(printf '%s' "$NEW_CONTENT") | grep -c '^[<>]')
+    else
+        LINES=$(printf '%s' "$NEW_CONTENT" | wc -l)
+    fi
 else
     exit 0
 fi
